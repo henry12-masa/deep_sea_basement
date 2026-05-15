@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>深海基地運営ゲーム</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Arial", sans-serif;
+      background: linear-gradient(#00111f, #00334d, #000814);
+      color: #e8faff;
+      min-height: 100vh;
+    }
+
+    header {
+      text-align: center;
+      padding: 18px;
+      background: rgba(0, 0, 0, 0.35);
+      border-bottom: 2px solid #00b4d8;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+    }
+
+    .status {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      padding: 15px;
+      max-width: 1100px;
+      margin: auto;
+    }
+
+    .card {
+      background: rgba(0, 20, 35, 0.85);
+      border: 1px solid #00b4d8;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 0 10px rgba(0, 180, 216, 0.3);
+    }
+
+    .value {
+      font-size: 22px;
+      font-weight: bold;
+      color: #90e0ef;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 15px;
+      max-width: 1100px;
+      margin: auto;
+      padding: 15px;
+    }
+
+    .base {
+      min-height: 360px;
+      background: rgba(0, 10, 25, 0.7);
+      border: 2px solid #0077b6;
+      border-radius: 16px;
+      padding: 15px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .module {
+      display: inline-block;
+      width: 120px;
+      height: 80px;
+      margin: 10px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #023e8a, #0077b6);
+      border: 2px solid #90e0ef;
+      text-align: center;
+      padding-top: 18px;
+      box-sizing: border-box;
+      box-shadow: 0 0 15px rgba(144, 224, 239, 0.4);
+    }
+
+    .fish {
+      position: absolute;
+      font-size: 24px;
+      animation: swim 12s linear infinite;
+      opacity: 0.8;
+    }
+
+    @keyframes swim {
+      from { left: -60px; }
+      to { left: 110%; }
+    }
+
+    .actions button {
+      width: 100%;
+      margin: 6px 0;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #00b4d8;
+      color: #00111f;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .actions button:hover {
+      background: #90e0ef;
+    }
+
+    .actions button:disabled {
+      background: #555;
+      color: #aaa;
+      cursor: not-allowed;
+    }
+
+    .log {
+      max-height: 180px;
+      overflow-y: auto;
+      font-size: 14px;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 10px;
+      border-radius: 10px;
+      line-height: 1.6;
+    }
+
+    .danger {
+      color: #ff6b6b;
+    }
+
+    .good {
+      color: #80ed99;
+    }
+
+    .ending {
+      display: none;
+      text-align: center;
+      padding: 30px;
+      background: rgba(0, 0, 0, 0.75);
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+    }
+
+    .ending-box {
+      margin: 120px auto;
+      max-width: 500px;
+      background: #001d3d;
+      border: 2px solid #00b4d8;
+      border-radius: 16px;
+      padding: 25px;
+    }
+
+    @media (max-width: 800px) {
+      .main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🌊 深海基地運営ゲーム</h1>
+  <p>酸素・電力・食料を管理しながら、深海基地を発展させよう</p>
+</header>
+
+<section class="status">
+  <div class="card">日数<div class="value" id="day">1</div></div>
+  <div class="card">酸素<div class="value" id="oxygen">100</div></div>
+  <div class="card">電力<div class="value" id="power">100</div></div>
+  <div class="card">食料<div class="value" id="food">80</div></div>
+  <div class="card">資源<div class="value" id="resource">60</div></div>
+  <div class="card">研究<div class="value" id="research">0</div></div>
+</section>
+
+<main class="main">
+  <section class="base" id="base">
+    <div class="fish" style="top:40px;">🐟</div>
+    <div class="fish" style="top:180px; animation-delay:4s;">🦑</div>
+    <div class="fish" style="top:280px; animation-delay:8s;">🐠</div>
+
+    <h2>基地施設</h2>
+    <div id="modules">
+      <div class="module">中央基地</div>
+    </div>
+  </section>
+
+  <section class="card actions">
+    <h2>操作</h2>
+    <button onclick="collectResource()">海底資源を採掘する</button>
+    <button onclick="generatePower()">発電する</button>
+    <button onclick="produceFood()">藻類ファームで食料生産</button>
+    <button onclick="researchTech()">深海研究を進める</button>
+    <button onclick="buildOxygen()">酸素施設を建設：資源40</button>
+    <button onclick="buildPower()">発電施設を建設：資源50</button>
+    <button onclick="buildLab()">研究施設を建設：資源70</button>
+    <button onclick="nextDay()">次の日へ</button>
+
+    <h2>ログ</h2>
+    <div class="log" id="log"></div>
+  </section>
+</main>
+
+<div class="ending" id="ending">
+  <div class="ending-box">
+    <h2 id="endingTitle"></h2>
+    <p id="endingText"></p>
+    <button onclick="location.reload()">もう一度プレイ</button>
+  </div>
+</div>
+
+<script>
+  let day = 1;
+  let oxygen = 100;
+  let power = 100;
+  let food = 80;
+  let resource = 60;
+  let research = 0;
+
+  let oxygenPlants = 0;
+  let powerPlants = 0;
+  let labs = 0;
+
+  function update() {
+    document.getElementById("day").textContent = day;
+    document.getElementById("oxygen").textContent = oxygen;
+    document.getElementById("power").textContent = power;
+    document.getElementById("food").textContent = food;
+    document.getElementById("resource").textContent = resource;
+    document.getElementById("research").textContent = research;
+
+    if (oxygen <= 0 || power <= 0 || food <= 0) {
+      gameOver();
+    }
+
+    if (research >= 300 && day >= 20) {
+      clearGame();
+    }
+  }
+
+  function log(text, type = "") {
+    const box = document.getElementById("log");
+    const p = document.createElement("div");
+    p.className = type;
+    p.textContent = "・" + text;
+    box.prepend(p);
+  }
+
+  function collectResource() {
+    const gain = 15 + Math.floor(Math.random() * 20);
+    resource += gain;
+    power -= 5;
+    oxygen -= 3;
+    log(`海底鉱石を採掘。資源 +${gain}`);
+    update();
+  }
+
+  function generatePower() {
+    const gain = 20 + powerPlants * 10;
+    power += gain;
+    oxygen -= 4;
+    log(`発電成功。電力 +${gain}`);
+    update();
+  }
+
+  function produceFood() {
+    const gain = 18 + Math.floor(Math.random() * 12);
+    food += gain;
+    power -= 6;
+    log(`藻類ファームで食料 +${gain}`);
+    update();
+  }
+
+  function researchTech() {
+    const gain = 12 + labs * 12;
+    research += gain;
+    power -= 8;
+    food -= 4;
+    log(`深海生物と地殻データを研究。研究 +${gain}`, "good");
+    update();
+  }
+
+  function buildOxygen() {
+    if (resource < 40) return log("資源が足りません。", "danger");
+    resource -= 40;
+    oxygenPlants++;
+    addModule("酸素施設");
+    log("酸素施設を建設しました。", "good");
+    update();
+  }
+
+  function buildPower() {
+    if (resource < 50) return log("資源が足りません。", "danger");
+    resource -= 50;
+    powerPlants++;
+    addModule("発電施設");
+    log("発電施設を建設しました。", "good");
+    update();
+  }
+
+  function buildLab() {
+    if (resource < 70) return log("資源が足りません。", "danger");
+    resource -= 70;
+    labs++;
+    addModule("研究施設");
+    log("研究施設を建設しました。", "good");
+    update();
+  }
+
+  function addModule(name) {
+    const div = document.createElement("div");
+    div.className = "module";
+    div.textContent = name;
+    document.getElementById("modules").appendChild(div);
+  }
+
+  function nextDay() {
+    day++;
+
+    oxygen -= 12;
+    power -= 10;
+    food -= 8;
+
+    oxygen += oxygenPlants * 10;
+    power += powerPlants * 8;
+    research += labs * 4;
+
+    randomEvent();
+
+    log(`${day}日目になりました。`);
+    update();
+  }
+
+  function randomEvent() {
+    const events = [
+      () => {
+        oxygen -= 20;
+        log("深海地震で酸素配管が破損。酸素 -20", "danger");
+      },
+      () => {
+        resource += 35;
+        log("希少鉱石を発見。資源 +35", "good");
+      },
+      () => {
+        power -= 25;
+        log("巨大イカが発電ケーブルに接触。電力 -25", "danger");
+      },
+      () => {
+        food += 25;
+        log("新種の食用藻類を発見。食料 +25", "good");
+      },
+      () => {
+        research += 30;
+        log("未知の深海生物を発見。研究 +30", "good");
+      },
+      () => {
+        log("今日は平穏な一日でした。");
+      }
+    ];
+
+    if (Math.random() < 0.55) {
+      events[Math.floor(Math.random() * events.length)]();
+    }
+  }
+
+  function gameOver() {
+    document.getElementById("ending").style.display = "block";
+    document.getElementById("endingTitle").textContent = "基地崩壊";
+    document.getElementById("endingText").textContent =
+      `あなたの深海基地は${day}日目で機能停止しました。酸素・電力・食料のバランスが重要です。`;
+  }
+
+  function clearGame() {
+    document.getElementById("ending").style.display = "block";
+    document.getElementById("endingTitle").textContent = "深海基地、完全稼働！";
+    document.getElementById("endingText").textContent =
+      `研究値300を達成し、${day}日間の運営に成功しました。深海都市計画が始まります。`;
+  }
+
+  log("深海基地の運営を開始しました。", "good");
+  update();
+</script>
+
+</body>
+</html>
